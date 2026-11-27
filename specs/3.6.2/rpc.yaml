@@ -1,0 +1,137 @@
+openapi: 3.0.1
+info:
+  title: free@home RPC API
+  description: free@home RPC API
+  version: v1
+servers:
+  - url: https://{hostname}/api/rpc/v1
+    variables:
+      hostname:
+        default: 192.168.2.1
+        description: Hostname of the System Access Point or IP Address
+paths:
+  "/{reference}/pushData":
+    post:
+      tags:
+        - rpc
+      summary: upload auxiliary device data
+      description: Push 
+      operationId: UploadAuxiliaryDeviceData
+      parameters:
+        - name: reference
+          in: path
+          description: hash of commit sha256
+          required: true
+          schema:
+            $ref: "#/components/schemas/reference"
+          example: "de.busch-jaeger.freeathome.example"
+      responses:
+        "200":
+          description: Success
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "413":
+          description: Payload Too Large error
+      requestBody:
+        description: New value
+        content:
+          text/plain:
+            example: "data"
+            schema:
+              type: string
+  /internal/connection_tracker:
+    get:
+      tags:
+        - internal
+      summary: Get active connections
+      description: "Get a list of all currently active connections tracked by the connection limiter."
+      operationId: getConnectionTracker
+      responses:
+        "200":
+          description: Active connections
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ConnectionTrackerEntry"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  /internal/connection_counter:
+    get:
+      tags:
+        - internal
+      summary: Get active connection counts
+      description: "Get the number of active connections tracked by the connection limiter."
+      operationId: getConnectionCounter
+      responses:
+        "200":
+          description: Active connection counts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionCounter"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+components:
+  schemas:
+    ConnectionTrackerEntry:
+      type: object
+      required:
+        - id
+        - key
+        - service
+        - addonId
+        - target
+      properties:
+        id:
+          type: integer
+          description: Unique identifier of the connection
+        key:
+          type: string
+          description: Limiter key
+        service:
+          type: string
+          description: Name of the service holding the connection
+        addonId:
+          type: string
+          description: addon identifier of the service holding the connection or empty string if the service is not an addon
+        target:
+          type: string
+          description: Target identifier of the connection
+      example:
+        id: 12345
+        key: monitorargument
+        service: monitor
+        addonId: argument
+        target: /internal/connection_tracker
+    ConnectionCounter:
+      type: object
+      description: "Map of limiter keys to active connection counts."
+      additionalProperties:
+        type: integer
+        minimum: 0
+      example:
+        internal: 1
+        integration2: 2
+        integrationcom.example: 1
+    reference:
+      type: string
+      pattern: "^[a-zA-Z0-9\\-/\\\\_.]{4,64}$"
+      maxLength: 128
+          
+  responses:
+    UnauthorizedError:
+      description: Authentication information is missing or invalid
+
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+security:
+  - basicAuth: []
+tags:
+  - name: rpc
+    description: RPC

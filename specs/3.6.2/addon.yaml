@@ -1,0 +1,1015 @@
+openapi: 3.0.1
+info:
+  title: free@home add-on API
+  description: free@home is the leading Smart Home System from ABB.
+  version: v1
+servers:
+  - url: https://{hostname}/api/addon/v1
+    variables:
+      hostname:
+        default: 192.168.2.1
+        description: Hostname of the System Access Point or IP Address
+paths:
+  "/rest/downloadqueue":
+    post:
+      tags:
+        - experimental
+      summary: queue an add-on url for download
+      description: queue an add-on url for download
+      operationId: queueDownload
+      requestBody:
+        content:
+          text/plain:
+            schema:
+              type: string
+              pattern: "^(?:(http[s]?):\\/)?\\/?([^:\\/\\s]+)(?::(\\d+))?((?:(?:\\/\\w+)*\\/)(?:[\\w\\-\\.]+[^#?\\s]+)(?:.*)?(#[\\w\\-]+)?)$"
+            example: "https://update.mybuildings.abb.com/freeathomescripts/scripts/de.busch-jaeger.freeathome.i-net-radio-10.0.0-release-465c0c593ba45d26accca0b37f7d61dc72cda0cf/content.tar"
+      responses:
+        "200":
+          description: Success
+          content:
+            text/plain:
+              schema:
+                $ref: "#/components/schemas/reference"
+        "400":
+          description: Bad Request
+          content:
+            text/plain:
+              schema:
+                type: string
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  "/rest/ref":
+    post:
+      tags:
+        - repository
+      summary: Upload an add-on inside of a tar file
+      description: Upload an add-on inside of a tar file
+      operationId: upload
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - data
+              properties:
+                data:
+                  type: string
+                  format: binary
+          application/x-tar:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: Success
+          content:
+            text/plain:
+              schema:
+                $ref: "#/components/schemas/reference"
+        "400":
+          description: Bad Request
+          content:
+            text/plain:
+              schema:
+                type: string
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+    get:
+      tags:
+        - repository
+      summary: Get all add-on references
+      description: Get all an add-on references
+      operationId: getAddOn
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/references"
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  "/rest/ref/{reference}":
+    get:
+      tags:
+        - repository
+      summary: Get Metadata by references
+      description: Get Metadata by references
+      operationId: getMetadata
+      parameters:
+        - name: reference
+          in: path
+          description: Add-on reference
+          required: true
+          schema:
+            $ref: "#/components/schemas/reference"
+          example: de.busch-jaeger.freeathome.velux
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/metadata"
+            application/x-tar:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Not Found
+          content:
+            text/plain:
+              schema:
+                type: string
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+    delete:
+      tags:
+        - repository
+      summary: Delete an add-on by references
+      description: Delete an add-on by references
+      operationId: deleteScript
+      parameters:
+        - name: reference
+          in: path
+          description: add-on reference
+          required: true
+          schema:
+            $ref: "#/components/schemas/reference"
+          example: de.busch-jaeger.freeathome.velux
+      responses:
+        "200":
+          description: Success
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  "/rest/container":
+    post:
+      tags:
+        - container
+      summary: Create a container instance from a previous uploaded add-on
+      description: Create a container instance from a previous uploaded add-on
+      operationId: postContainer
+      requestBody:
+        content:
+          text/plain:
+            schema:
+              $ref: "#/components/schemas/reference"
+            example: "de.busch-jaeger.freeathome.i-net-radio"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/metadata"
+            application/json:
+              schema:
+                $ref: "#/components/schemas/metadata"
+            application/x-tar:
+              schema:
+                type: string
+                format: binary
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+    get:
+      tags:
+        - container
+      summary: List all created container instances
+      description: List all created container instances
+      operationId: getContainers
+      responses:
+        "200":
+          description: Success
+          content:
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/metadata"
+            application/json:
+              schema:
+                $ref: "#/components/schemas/metadata"
+            application/x-tar:
+              schema:
+                type: string
+                format: binary
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  "/rest/container/{reference}":
+    get:
+      tags:
+        - container
+      summary: Get the run time state of a container instance
+      description: List all created container instances
+      operationId: getContainerById
+      parameters:
+        - name: reference
+          in: path
+          description: hash of commit sha256
+          required: true
+          schema:
+            $ref: "#/components/schemas/reference"
+          example: "de.busch-jaeger.freeathome.i-net-radio"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/metadata"
+            application/json:
+              schema:
+                $ref: "#/components/schemas/metadata"
+            application/x-tar:
+              schema:
+                type: string
+                format: binary
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+    delete:
+      tags:
+        - container
+      summary: Delete a container instance by references
+      description: Delete a container by references
+      operationId: deleteContainer
+      parameters:
+        - name: reference
+          in: path
+          description: Container reference
+          required: true
+          schema:
+            $ref: "#/components/schemas/reference"
+          example: "de.busch-jaeger.freeathome.i-net-radio"
+      responses:
+        "200":
+          description: Success
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  "/rest/container/{reference}/configuration":
+    get:
+      tags:
+        - container
+      summary: Get the configuration of a container
+      description: Get the configuration of a container
+      operationId: getContainerConfiguration
+      parameters:
+        - name: reference
+          in: path
+          description: hash of commit sha256
+          required: true
+          schema:
+            $ref: "#/components/schemas/reference"
+          example: "de.busch-jaeger.freeathome.i-net-radio"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/configuration"
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/configuration"
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+    put:
+      tags:
+        - container
+      summary: Set the configuration of a container
+      description: Set the configuration of a container
+      operationId: setContainerConfiguration
+      parameters:
+        - name: reference
+          in: path
+          description: hash of commit sha256
+          required: true
+          schema:
+            $ref: "#/components/schemas/reference"
+          example: "de.busch-jaeger.freeathome.i-net-radio"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/configuration"
+            example: { 
+                        "section": {
+                          "test": "test" 
+                        }
+                     }
+      responses:
+        "200":
+          description: Success
+          content:
+            text/plain:
+              schema:
+                $ref: "#/components/schemas/reference"
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  "/rest/container/{reference}/applicationstate":
+    get:
+      tags:
+        - container
+      summary: Get the application state of a container
+      description: Get the application state of a container
+      operationId: getContainerApplicationState
+      parameters:
+        - name: reference
+          in: path
+          description: hash of commit sha256
+          required: true
+          schema:
+            $ref: "#/components/schemas/reference"
+          example: "de.busch-jaeger.freeathome.i-net-radio"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/applicationState"
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/applicationState"
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+    put:
+      tags:
+        - container
+      summary: Set the application state of a container
+      description: Set the application state of a container
+      operationId: setContainerApplicationState
+      parameters:
+        - name: reference
+          in: path
+          description: hash of commit sha256
+          required: true
+          schema:
+            $ref: "#/components/schemas/reference"
+          example: "de.busch-jaeger.freeathome.i-net-radio"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/applicationState"
+            example: { state: { id: "ok", text: "State description"} }
+      responses:
+        "200":
+          description: Success
+          content:
+            text/plain:
+              schema:
+                $ref: "#/components/schemas/reference"
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  "/rest/container/{reference}/events":
+    get:
+      tags:
+        - container
+      summary: Get the events of a container
+      description: Get the events of a container
+      operationId: getContainerEvents
+      parameters:
+        - name: reference
+          in: path
+          description: hash of commit sha256
+          required: true
+          schema:
+            $ref: "#/components/schemas/reference"
+          example: "de.busch-jaeger.freeathome.example"
+      responses:
+        "200":
+          description: Success
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/event"
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+    put:
+      tags:
+        - container
+      summary: Set the events of a container
+      description: Set the events of a container
+      operationId: putContainerEvents
+      parameters:
+        - name: reference
+          in: path
+          description: hash of commit sha256
+          required: true
+          schema:
+            $ref: "#/components/schemas/reference"
+          example: "de.busch-jaeger.freeathome.scriptingHost-configStateEvents"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/event"
+            example: {
+              "eventType": "buttonPressed",
+              "group": "hue",
+              "index": "820237408283894720347023",
+              "parameter": "connectToHue"
+                      }
+      responses:
+        "200":
+          description: Success
+          content:
+            text/plain:
+              schema:
+                $ref: "#/components/schemas/reference"
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  "/rest/container/{reference}/start":
+    post:
+      tags:
+        - container
+      summary: Start a container
+      description: Start a container
+      operationId: startContainer
+      parameters:
+        - name: reference
+          in: path
+          description: hash of commit sha256
+          required: true
+          schema:
+            $ref: "#/components/schemas/reference"
+          example: "de.busch-jaeger.freeathome.i-net-radio"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/metadata"
+            application/json:
+              schema:
+                $ref: "#/components/schemas/metadata"
+            application/x-tar:
+              schema:
+                type: string
+                format: binary
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  "/rest/container/{reference}/stop":
+    post:
+      tags:
+        - container
+      summary: Stop a running container
+      description: Stop a running container
+      operationId: stopContainer
+      parameters:
+        - name: reference
+          in: path
+          description: hash of commit sha256
+          required: true
+          schema:
+            $ref: "#/components/schemas/reference"
+          example: "de.busch-jaeger.freeathome.i-net-radio"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/metadata"
+            application/json:
+              schema:
+                $ref: "#/components/schemas/metadata"
+            application/x-tar:
+              schema:
+                type: string
+                format: binary
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  "/rest/journal":
+    get:
+      tags:
+        - container
+      summary: List journal files for container
+      description: List journal files for container
+      operationId: listJournals
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/journals"
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  "/rest/journal/{reference}":
+    get:
+      tags:
+        - container
+      summary: get journal file for container
+      description: get journal file for container
+      operationId: getJournal
+      parameters:
+        - name: reference
+          in: path
+          description: hash of commit sha256
+          required: true
+          schema:
+            $ref: "#/components/schemas/reference"
+          example: "de.busch-jaeger.freeathome.i-net-radio"
+      responses:
+        "200":
+          description: Success
+          content:
+            text/plain:
+              schema:
+                type: string
+        "502":
+          description: Bad Gateway error
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  /internal/connection_tracker:
+    get:
+      tags:
+        - internal
+      summary: Get active connections
+      description: "Get a list of all currently active connections tracked by the connection limiter."
+      operationId: getConnectionTracker
+      responses:
+        "200":
+          description: Active connections
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ConnectionTrackerEntry"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  /internal/connection_counter:
+    get:
+      tags:
+        - internal
+      summary: Get active connection counts
+      description: "Get the number of active connections tracked by the connection limiter."
+      operationId: getConnectionCounter
+      responses:
+        "200":
+          description: Active connection counts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionCounter"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+components:
+  schemas:
+    ConnectionTrackerEntry:
+      type: object
+      required:
+        - id
+        - key
+        - service
+        - addonId
+        - target
+      properties:
+        id:
+          type: integer
+          description: Unique identifier of the connection
+        key:
+          type: string
+          description: Limiter key
+        service:
+          type: string
+          description: Name of the service holding the connection
+        addonId:
+          type: string
+          description: addon identifier of the service holding the connection or empty string if the service is not an addon
+        target:
+          type: string
+          description: Target identifier of the connection
+      example:
+        id: 12345
+        key: monitorargument
+        service: monitor
+        addonId: argument
+        target: /internal/connection_tracker
+    ConnectionCounter:
+      type: object
+      description: "Map of limiter keys to active connection counts."
+      additionalProperties:
+        type: integer
+        minimum: 0
+      example:
+        internal: 1
+        integration2: 2
+        integrationcom.example: 1
+    references:
+      type: object
+      additionalProperties:
+        $ref: "#/components/schemas/sha256"
+    reference:
+      type: string
+      pattern: "^[a-zA-Z0-9\\-/\\\\_.]{4,64}$"
+      maxLength: 128
+    sha256:
+      type: string
+      pattern: "^[a-zA-Z0-9]{64}$"
+      maxLength: 64
+    metadata:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - description
+        - version
+        - id
+        - license
+        - author
+        - url
+        - entryPoint
+        - type
+      properties:
+        version:
+          type: string
+        id:
+          type: string
+        name:
+          $ref: "#/components/schemas/translatedString"
+        description:
+          $ref: "#/components/schemas/translatedString"
+        legalNotice:
+          type: string
+        license:
+          type: string
+        author:
+          type: string
+        url:
+          $ref: "#/components/schemas/translatedUri"
+        supportUrl:
+          type: string
+        howtoUrl:
+          type: string
+        minSysapVersion:
+          type: string
+          pattern: '^\d+\.\d+\.\d+$'
+        accessControl:
+          type: object
+          additionalProperties: false
+          properties:
+            allowedAPIs:
+              type: array
+              maxItems: 20
+              items:
+                type: string
+                maxLength: 256
+                enum: ["notification", "webinterface", "serialport"]
+            networkAccess:
+              type: boolean
+            networkPorts:
+              type: array
+              maxItems: 20
+              items:
+                type: number
+                maximum: 0xffff
+                minimum: 0x1
+        entryPoint:
+          type: string
+          maxLength: 1024
+        type:
+          type: string
+          enum: ["app", "runtime", "standalone"]
+        parameters:
+          $ref: "#/components/schemas/parameters"
+        minAuxFileUploadIntervalMinutes: 
+          type: integer
+          minimum: 15
+        organizationId:
+          type: string
+          maxLength: 1024
+        rpc:
+          type: array
+          items:
+            type: string
+            maxLength: 256
+      example:
+        {
+          name: "test add-on",
+          version: "1.0.0",
+          id: "de.busch-jaeger.freeathome.testscript",
+          license: "MIT",
+          description: "Test add-on description",
+          url: "http://busch-jaeger.de",
+          author: "Busch Jaeger",
+          entryPoint: "main.js",
+          type: "app"
+        }
+
+    parameters:
+      type: object
+      additionalProperties:
+        $ref: "#/components/schemas/parameterGroup"
+
+    parameterGroup:
+      type: object
+      required:
+        - "name"
+        - "items"
+      properties:
+        name:
+          type: string
+        multiple:
+          type: boolean
+        items:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/parameter"
+  
+    parameter:
+      oneOf:
+        - $ref: "#/components/schemas/stringParameter"
+        - $ref: "#/components/schemas/numberParameter"
+        - $ref: "#/components/schemas/channelParameter"
+        - $ref: "#/components/schemas/basicParameter"
+      discriminator:
+        propertyName: type
+        mapping:
+          string: "#/components/schemas/stringParameter"
+          number: "#/components/schemas/numberParameter"
+          boolean: "#/components/schemas/basicParameter"
+          date: "#/components/schemas/basicParameter"
+          time: "#/components/schemas/basicParameter"
+          ipv4: "#/components/schemas/basicParameter"
+          channel: "#/components/schemas/channelParameter"
+          room: "#/components/schemas/basicParameter"
+          button: "#/components/schemas/basicParameter"
+          text: "#/components/schemas/basicParameter"
+          displayQRCode: "#/components/schemas/basicParameter"
+          scanQRCode: "#/components/schemas/basicParameter"
+
+    basicParameter:
+      type: object
+      required:
+        - "name"
+        - "type"
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum:
+            - "string"
+            - "password"
+            - "number"
+            - "boolean"
+            - "date"
+            - "time"
+            - "duration"
+            - "weekdays"
+            - "ipv4"
+            - "floor"
+            - "room"
+            - "channel"
+            - "select"
+            - "button"
+            - "text"
+            - "displayQRCode"
+            - "scanQRCode"
+        required:
+          type: boolean
+
+    stringParameter:
+      allOf:
+        - $ref: "#/components/schemas/basicParameter"
+        - type: object
+          properties:
+            min:
+              type: number
+            max:
+              type: number
+            regex:
+              type: string
+
+    numberParameter:
+      allOf:
+        - $ref: "#/components/schemas/basicParameter"
+        - type: object
+          properties:
+            min:
+              type: number
+            max:
+              type: number
+            unit:
+              type: string
+
+    channelParameter:
+      allOf:
+        - $ref: "#/components/schemas/basicParameter"
+        - type: object
+          properties:
+            multiSelect:
+              type: boolean
+
+    translatedString:
+      oneOf:
+        - type: string
+        - type: object
+          required:
+            - "en"
+          properties:
+            en:
+              type: string
+            es:
+              type: string
+            fr:
+              type: string
+            it:
+              type: string
+            nl:
+              type: string
+            de:
+              type: string
+            zh:
+              type: string
+            da:
+              type: string
+            fi:
+              type: string
+            nb:
+              type: string
+            pl:
+              type: string
+            pt:
+              type: string
+            ru:
+              type: string
+            sv:
+              type: string
+            el:
+              type: string
+            cs:
+              type: string
+            tr:
+              type: string
+
+    uri:
+      type: string
+      format: uri
+      maxLength: 1024
+
+    translatedUri:
+      oneOf:
+        - $ref: "#/components/schemas/uri"
+        - type: object
+          required:
+            - "en"
+          properties:
+            en:
+              $ref: "#/components/schemas/uri"
+            es:
+              $ref: "#/components/schemas/uri"
+            fr:
+              $ref: "#/components/schemas/uri"
+            it:
+              $ref: "#/components/schemas/uri"
+            nl:
+              $ref: "#/components/schemas/uri"
+            de:
+              $ref: "#/components/schemas/uri"
+            zh:
+              $ref: "#/components/schemas/uri"
+            da:
+              $ref: "#/components/schemas/uri"
+            fi:
+              $ref: "#/components/schemas/uri"
+            nb:
+              $ref: "#/components/schemas/uri"
+            pl:
+              $ref: "#/components/schemas/uri"
+            pt:
+              $ref: "#/components/schemas/uri"
+            ru:
+              $ref: "#/components/schemas/uri"
+            sv:
+              $ref: "#/components/schemas/uri"
+            el:
+              $ref: "#/components/schemas/uri"
+            cs:
+              $ref: "#/components/schemas/uri"
+            tr:
+              $ref: "#/components/schemas/uri"
+
+    configurationEntry:
+      type: object
+      properties:
+        items:
+          type: object
+          additionalProperties: true
+
+    configuration:
+      type: object
+      additionalProperties:
+        $ref: "#/components/schemas/configurationEntry"
+
+    state:
+      type: object
+      properties:
+        id:
+          type: string
+          enum:
+            - "ok"
+            - "configurationNeeded"
+            - "error"
+        text:
+          type: string
+
+    applicationStateEntry:
+      type: object
+      properties:
+        items:
+          type: object
+          additionalProperties: true
+
+    applicationState:
+      type: object
+      properties:
+        state:
+          $ref: "#/components/schemas/state"
+      additionalProperties:
+        $ref: "#/components/schemas/applicationStateEntry"
+
+    event:
+      type: object
+      required:
+        - "eventType"
+        - "parameter"
+        - "group"
+      properties:
+        eventType:
+          type: string
+          enum:
+            - buttonPressed
+        parameter:
+          type: string
+        group:
+          type: string
+        index:
+          type: string
+
+    journals:
+      type: array
+      items:
+        type: string
+        maxLength: 256
+
+  responses:
+    UnauthorizedError:
+      description: Authentication information is missing or invalid
+
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+security:
+  - basicAuth: []
+tags:
+  - name: repository
+    description: Add-on repository management
+  - name: container
+    description: Add-on container management
